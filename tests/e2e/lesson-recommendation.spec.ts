@@ -23,7 +23,12 @@ test('a saved real quiz result changes the suggestion and survives restart witho
   for(const [locale,name,message] of [['ru','Поиск по библиотеке','Ничего не найдено'],['kk','Кітапханадан іздеу','Ештеңе табылмады']] as const){await page.locator('main>header>label>select').selectOption(locale);await page.getByRole('textbox',{name,exact:true}).fill('no-matching-topic-123');await expect(page.locator('.empty-library')).toContainText(message);await page.getByRole('textbox',{name,exact:true}).fill('');}
   await page.locator('main>header>label>select').selectOption('en');
   await page.setViewportSize({width:800,height:700});await recommendation.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await mkdir('test-results/lesson-recommendation',{recursive:true});await page.screenshot({path:'test-results/lesson-recommendation/light.png'});await page.getByRole('button',{name:'Color theme',exact:true}).click();await recommendation.scrollIntoViewIfNeeded();await page.screenshot({path:'test-results/lesson-recommendation/dark.png'});
-  await page.locator('.library-layout>aside>button').last().click();await expect(page.getByRole('heading',{name:lessons.find(l=>l.id==='L60')!.title.en,exact:true})).toBeVisible();
+  await page.getByRole('button',{name:/^P05 ·/}).click();
+  await expect(page.locator('.python-lesson code')).toContainText('from helper import message');
+  for(const icon of await page.locator('.reading-tools:visible .reading-icon svg').all()){
+   await expect(icon).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  }
+  await page.getByRole('button',{name:/^L60 ·/}).click();await expect(page.getByRole('heading',{name:lessons.find(l=>l.id==='L60')!.title.en,exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Manual',exact:true}).click();await page.getByRole('textbox',{name:'Content search',exact:true}).fill('shared OpenAI key');const assistant=manual.find(page=>page.id==='assistant')!;expect(assistant.title.en.toLowerCase()).not.toContain('password');await page.getByRole('button',{name:'assistant · '+assistant.title.en,exact:true}).click();await expect(page.locator('.library-layout article')).toContainText('shared OpenAI key stays on the server');
   await close();app=await electron.launch({args:['.'],env});page=await open();await expect(page.locator('.lesson-recommendation button')).toContainText('L02');
  }finally{await close();if(!resolve(root).startsWith(resolve(tmpdir())+sep)||!basename(root).startsWith('jective-next-lesson-'))throw new Error('UNSAFE_CLEANUP');await rm(root,{recursive:true,force:true,maxRetries:20,retryDelay:100});}

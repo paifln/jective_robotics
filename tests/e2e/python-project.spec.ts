@@ -40,9 +40,16 @@ test('Python editor runs Python 3, persists modules and uses the selected ESP32 
     await page.keyboard.insertText(line.trimStart());
    }
   };
-  await write('def invalid(');
+  await write('for');
+  await page.keyboard.press('Control+Space');
+  await editor.locator('.suggest-widget .monaco-list-row').filter({hasText:/^for$/}).first().click({clickCount:2});
+  await expect(editor).toHaveAttribute('data-source','for i in range(10):\n    pass');
+  await write('if True');
   await check.click();
-  await expect(output).toContainText('SyntaxError');
+  await expect(page.locator('.output [role=alert]')).toContainText('Add a colon');
+  await page.getByText('Technical details',{exact:true}).click();
+  await expect(page.locator('.output details pre')).toContainText('SyntaxError');
+  await page.getByRole('button',{name:'Add file',exact:true}).click();
   await page.getByRole('textbox',{name:'Module name',exact:true}).fill('helper');
   await page.getByRole('button',{name:'Add module',exact:true}).click();
   await expect(editor).toHaveAttribute('data-file','helper.py');
@@ -52,7 +59,10 @@ test('Python editor runs Python 3, persists modules and uses the selected ESP32 
   const source='from helper import data\nprint(input("Number: "), data[4])';
   await write(source);
   await expect(editor).toHaveAttribute('data-source',source);
+  const settings=page.locator('.student-settings > summary');
+  await settings.click();
   await page.getByRole('button',{name:'Run Python on computer',exact:true}).click();
+  await settings.click();
   await expect(output).toContainText('Number:');
   await page.getByRole('textbox',{name:'Python console input',exact:true}).fill('Answer');
   await page.getByRole('button',{name:'Send input',exact:true}).click();
@@ -81,6 +91,7 @@ test('Python editor runs Python 3, persists modules and uses the selected ESP32 
   await espTemplates.getByRole('button',{name:'New MicroPython project for ESP32',exact:true}).click();
   await expect(editor).toHaveAttribute('data-source',/from machine import Pin/);
   await page.getByRole('combobox',{name:'USB port',exact:true}).selectOption('COM42');
+  await settings.click();
   const setup=page.getByText('Board setup',{exact:true});
   await setup.click();
   await page.getByRole('button',{name:'Check MicroPython on board',exact:true}).click();
@@ -121,7 +132,7 @@ test('Studio switches to Python and runs the edited program beside the editor',a
  const env=Object.fromEntries(Object.entries(process.env).filter((entry):entry is [string,string]=>entry[1]!==undefined));
  delete env.ELECTRON_RUN_AS_NODE;
  env.JECTIVE_WORKSPACE_ROOT=root;
- const app=await electron.launch({args:['.'],env});
+ let app=await electron.launch({args:['.'],env});
  try{
   const page=await app.firstWindow();
   await expect(page.locator('#launch-screen')).toHaveCount(0);
@@ -155,11 +166,24 @@ test('Studio switches to Python and runs the edited program beside the editor',a
   await expect(editor).toHaveAttribute('data-source',cpp);
   await language.getByRole('button',{name:'Python',exact:true}).click();
   await expect(editor).toHaveAttribute('data-source',source);
+  await editor.locator('textarea').focus();
+  await page.keyboard.press('Control+z');
+  await expect(editor).not.toHaveAttribute('data-source',source);
+  await page.keyboard.press('Control+y');
+  await expect(editor).toHaveAttribute('data-source',source);
   await layouts.getByRole('button',{name:'Blocks',exact:true}).click();
   await expect(language).toHaveCount(0);
   await layouts.getByRole('button',{name:'Code',exact:true}).click();
   await expect(language.getByRole('button',{name:'Python',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(editor).toHaveAttribute('data-source',source);
+  await expect(page.locator('.studio-run-status')).toHaveText('Saved on this computer');
+  await app.evaluate(({app})=>app.exit(0));
+  if(app.process().exitCode===null)await new Promise<void>(resolve=>app.process().once('exit',()=>resolve()));
+  app=await electron.launch({args:['.'],env});
+  const reopened=await app.firstWindow();
+  await expect(reopened.locator('#launch-screen')).toHaveCount(0);
+  await reopened.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(reopened.locator('.studio .monaco-editor')).toHaveAttribute('data-source',source);
  }finally{
   await app.evaluate(({app})=>app.exit(0));
   if(app.process().exitCode===null&&app.process().signalCode===null){

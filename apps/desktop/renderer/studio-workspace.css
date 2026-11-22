@@ -129,3 +129,4 @@
   .python-device-actions { margin-inline: 12px; }
   .python-board-setup { margin-inline-start: 0; }
 }
+.studio .native-python-files > [role=tablist] { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; } .studio .native-python-files .python-file-action { width: 32px; min-width: 32px; height: 32px; padding: 0; font-size: 20px; }

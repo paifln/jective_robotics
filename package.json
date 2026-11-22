@@ -1,6 +1,6 @@
 {
   "name": "jective-robotics-studio",
-  "version": "0.8.18",
+  "version": "1.0.0",
   "private": true,
   "description": "Offline robotics desktop IDE",
   "author": "JECTIVE",
@@ -106,12 +106,20 @@
       {
         "from": ".toolchain/python",
         "to": "tools/python",
-        "filter": ["**/*", "!**/__pycache__/**", "!packages/Scripts/**"]
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!packages/Scripts/**"
+        ]
       },
       {
         "from": ".toolchain/sdk/data",
         "to": "tools/avr-data",
-        "filter": ["packages/**/*", "*_index.json", "*_index.json.sig"]
+        "filter": [
+          "packages/**/*",
+          "*_index.json",
+          "*_index.json.sig"
+        ]
       }
     ],
     "win": {
